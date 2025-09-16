@@ -1,8 +1,13 @@
 package my.edu.utar.individualasm;
 
 import android.app.AlertDialog;
+import android.media.MediaPlayer;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.CountDownTimer;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import android.os.VibratorManager;
 import android.view.View;
 import android.widget.Button;
 import android.widget.ImageView;
@@ -10,7 +15,12 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
+import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -39,6 +49,8 @@ public class GameActivity extends AppCompatActivity {
     private boolean isHardMode;
     private Random random = new Random();
     private CountDownTimer timer;
+    private MediaPlayer correctSoundPlayer;
+    private MediaPlayer wrongSoundPlayer;
     private static final int TIMER_DURATION = 30000; // 30 seconds
     private static final int TIME_REDUCTION = 5000; // 5 seconds reduction
     private static final int CORRECT_ANSWERS_THRESHOLD = 10; // Threshold for time reduction
@@ -76,14 +88,7 @@ public class GameActivity extends AppCompatActivity {
         );
         
         // Hide navigation bar and make the app truly immersive
-        View decorView = getWindow().getDecorView();
-        int uiOptions = View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                     | View.SYSTEM_UI_FLAG_FULLSCREEN
-                     | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                     | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                     | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-                     | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN;
-        decorView.setSystemUiVisibility(uiOptions);
+        hideSystemUI();
         
         setContentView(R.layout.activity_game);
 
@@ -131,6 +136,21 @@ public class GameActivity extends AppCompatActivity {
         }
         setTitle(title);
 
+        // Initialize sound players
+        initializeSoundPlayers();
+
+        // Set up modern back press handling
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (isPaused) {
+                    togglePause();
+                } else {
+                    togglePause();
+                }
+            }
+        });
+
         // Start the game
         startNewGame();
     }
@@ -139,14 +159,7 @@ public class GameActivity extends AppCompatActivity {
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus) {
-            View decorView = getWindow().getDecorView();
-            int uiOptions = View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                         | View.SYSTEM_UI_FLAG_FULLSCREEN
-                         | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                         | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                         | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-                         | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN;
-            decorView.setSystemUiVisibility(uiOptions);
+            hideSystemUI();
         }
     }
 
@@ -154,14 +167,36 @@ public class GameActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         // Re-hide system UI when resuming
-        View decorView = getWindow().getDecorView();
-        int uiOptions = View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                     | View.SYSTEM_UI_FLAG_FULLSCREEN
-                     | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                     | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                     | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-                     | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN;
-        decorView.setSystemUiVisibility(uiOptions);
+        hideSystemUI();
+    }
+
+    private void hideSystemUI() {
+        // Use modern WindowInsetsController API for all versions (backward compatible)
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+        if (controller != null) {
+            controller.hide(WindowInsetsCompat.Type.systemBars());
+            controller.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+        }
+    }
+
+    private void initializeSoundPlayers() {
+        try {
+            // Initialize correct answer sound
+            correctSoundPlayer = MediaPlayer.create(this, R.raw.correct_answer);
+            if (correctSoundPlayer != null) {
+                correctSoundPlayer.setVolume(0.5f, 0.5f); // Set moderate volume
+            }
+            
+            // Initialize wrong answer sound
+            wrongSoundPlayer = MediaPlayer.create(this, R.raw.wrong_answer);
+            if (wrongSoundPlayer != null) {
+                wrongSoundPlayer.setVolume(0.5f, 0.5f); // Set moderate volume
+            }
+        } catch (Exception e) {
+            android.util.Log.e("GameActivity", "Error initializing sound players: " + e.getMessage());
+            // Continue without sound if there's an error
+        }
     }
 
     private void initializePauseMenu() {
@@ -572,14 +607,35 @@ public class GameActivity extends AppCompatActivity {
             
             // Vibrator service for haptic feedback
             try {
-                android.os.Vibrator vibrator = (android.os.Vibrator) getSystemService(VIBRATOR_SERVICE);
-                if (vibrator != null && vibrator.hasVibrator() && !isCorrect) {
-                    long[] pattern = {0, 50, 50, 50};
-                    vibrator.vibrate(pattern, -1);
+                if (!isCorrect) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        // For Android 12 (API 31) and above
+                        VibratorManager vibratorManager = (VibratorManager) getSystemService(VIBRATOR_MANAGER_SERVICE);
+                        if (vibratorManager != null) {
+                            Vibrator vibrator = vibratorManager.getDefaultVibrator();
+                            if (vibrator.hasVibrator()) {
+                                long[] pattern = {0, 50, 50, 50};
+                                VibrationEffect effect = VibrationEffect.createWaveform(pattern, -1);
+                                vibrator.vibrate(effect);
+                            }
+                        }
+                    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        // For Android 8.0 (API 26) to Android 11
+                        Vibrator vibrator = (Vibrator) getSystemService(VIBRATOR_SERVICE);
+                        if (vibrator != null && vibrator.hasVibrator()) {
+                            long[] pattern = {0, 50, 50, 50};
+                            VibrationEffect effect = VibrationEffect.createWaveform(pattern, -1);
+                            vibrator.vibrate(effect);
+                        }
+                    }
+                    // For API 24-25: No vibration to avoid deprecated API
                 }
             } catch (Exception e) {
                 // Ignore vibration errors
             }
+            
+            // Play sound effects
+            playAnswerSound(isCorrect);
             
             if (!isFinishing() && !isDestroyed()) {
                 if (isCorrect) {
@@ -596,7 +652,7 @@ public class GameActivity extends AppCompatActivity {
                     
                     // Correct answer animation
                     selectedButton.setBackgroundResource(R.drawable.correct_answer_background);
-                    selectedButton.setTextColor(getResources().getColor(android.R.color.white));
+                    selectedButton.setTextColor(ContextCompat.getColor(this, R.color.white));
                     
                     // Celebrate with emoji animation
                     if (emojiGrid != null) {
@@ -625,7 +681,7 @@ public class GameActivity extends AppCompatActivity {
                     
                     // Wrong answer animation
                     selectedButton.setBackgroundResource(R.drawable.wrong_answer_background);
-                    selectedButton.setTextColor(getResources().getColor(android.R.color.white));
+                    selectedButton.setTextColor(ContextCompat.getColor(this, R.color.white));
                     
                     // Shake animation for wrong answer
                     android.view.animation.Animation shake = new android.view.animation.TranslateAnimation(0, 10, 0, 0);
@@ -647,6 +703,31 @@ public class GameActivity extends AppCompatActivity {
             if (!isFinishing() && !isDestroyed()) {
                 generateQuestion();
             }
+        }
+    }
+
+    private void playAnswerSound(boolean isCorrect) {
+        try {
+            if (isCorrect) {
+                // Play correct answer sound
+                if (correctSoundPlayer != null) {
+                    if (correctSoundPlayer.isPlaying()) {
+                        correctSoundPlayer.seekTo(0); // Reset to beginning if already playing
+                    }
+                    correctSoundPlayer.start();
+                }
+            } else {
+                // Play wrong answer sound
+                if (wrongSoundPlayer != null) {
+                    if (wrongSoundPlayer.isPlaying()) {
+                        wrongSoundPlayer.seekTo(0); // Reset to beginning if already playing
+                    }
+                    wrongSoundPlayer.start();
+                }
+            }
+        } catch (Exception e) {
+            android.util.Log.e("GameActivity", "Error playing sound: " + e.getMessage());
+            // Continue without sound if there's an error
         }
     }
 
@@ -683,7 +764,7 @@ public class GameActivity extends AppCompatActivity {
         TextView speedUpText = new TextView(this);
         speedUpText.setText("⚡ Speed Up! ⚡");
         speedUpText.setTextSize(24);
-        speedUpText.setTextColor(getResources().getColor(R.color.primary_purple));
+        speedUpText.setTextColor(ContextCompat.getColor(this, R.color.primary_purple));
         speedUpText.setTypeface(null, android.graphics.Typeface.BOLD);
         speedUpText.setGravity(android.view.Gravity.CENTER);
         
@@ -729,22 +810,57 @@ public class GameActivity extends AppCompatActivity {
         if (timer != null) {
             timer.cancel();
         }
-    }
-
-    @Override
-    public void onBackPressed() {
-        if (isPaused) {
-            togglePause();
-        } else {
-            togglePause();
+        
+        // Clean up MediaPlayer instances to prevent memory leaks
+        if (correctSoundPlayer != null) {
+            try {
+                if (correctSoundPlayer.isPlaying()) {
+                    correctSoundPlayer.stop();
+                }
+                correctSoundPlayer.release();
+                correctSoundPlayer = null;
+            } catch (Exception e) {
+                android.util.Log.e("GameActivity", "Error releasing correct sound player: " + e.getMessage());
+            }
+        }
+        
+        if (wrongSoundPlayer != null) {
+            try {
+                if (wrongSoundPlayer.isPlaying()) {
+                    wrongSoundPlayer.stop();
+                }
+                wrongSoundPlayer.release();
+                wrongSoundPlayer = null;
+            } catch (Exception e) {
+                android.util.Log.e("GameActivity", "Error releasing wrong sound player: " + e.getMessage());
+            }
         }
     }
 
     @Override
     protected void onPause() {
         super.onPause();
+        
+        // Stop any currently playing sounds when pausing
+        stopAllSounds();
+        
         if (!isPaused) {
             togglePause();
+        }
+    }
+
+    private void stopAllSounds() {
+        try {
+            if (correctSoundPlayer != null && correctSoundPlayer.isPlaying()) {
+                correctSoundPlayer.pause();
+                correctSoundPlayer.seekTo(0);
+            }
+            if (wrongSoundPlayer != null && wrongSoundPlayer.isPlaying()) {
+                wrongSoundPlayer.pause();
+                wrongSoundPlayer.seekTo(0);
+            }
+        } catch (Exception e) {
+            android.util.Log.e("GameActivity", "Error stopping sounds: " + e.getMessage());
         }
     }
 

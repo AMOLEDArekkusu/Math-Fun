@@ -1,10 +1,14 @@
 package my.edu.utar.individualasm;
 
 import android.content.Intent;
+import android.os.Build;
 import android.os.Bundle;
 import android.widget.RadioGroup;
 import androidx.cardview.widget.CardView;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import android.view.View;
 import android.view.WindowManager;
 
@@ -22,14 +26,7 @@ public class MainActivity extends AppCompatActivity {
         );
         
         // Hide navigation bar and make the app truly immersive
-        View decorView = getWindow().getDecorView();
-        int uiOptions = View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                     | View.SYSTEM_UI_FLAG_FULLSCREEN
-                     | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                     | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                     | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-                     | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN;
-        decorView.setSystemUiVisibility(uiOptions);
+        hideSystemUI();
         
         setContentView(R.layout.activity_main);
 
@@ -61,14 +58,17 @@ public class MainActivity extends AppCompatActivity {
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus) {
-            View decorView = getWindow().getDecorView();
-            int uiOptions = View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                         | View.SYSTEM_UI_FLAG_FULLSCREEN
-                         | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                         | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                         | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-                         | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN;
-            decorView.setSystemUiVisibility(uiOptions);
+            hideSystemUI();
+        }
+    }
+
+    private void hideSystemUI() {
+        // Use modern WindowInsetsController API for all versions (backward compatible)
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+        if (controller != null) {
+            controller.hide(WindowInsetsCompat.Type.systemBars());
+            controller.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
         }
     }
 }
