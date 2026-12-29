@@ -1,13 +1,69 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Preserved original color tokens -->
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
-    <color name="primary_yellow">#FFE066</color>
-    <color name="primary_blue">#70C1FF</color>
-    <color name="primary_green">#98DE8D</color>
-    <color name="primary_red">#FF9999</color>
-    <color name="primary_purple">#C5A3FF</color>
-    <color name="background_cream">#FFF9E6</color>
-    <color name="text_dark">#4A4A4A</color>
-    <color name="card_shadow">#26000000</color>
+    <color name="primary_yellow">#F59E0B</color>
+    <color name="primary_blue">#2563EB</color>
+    <color name="primary_green">#10B981</color>
+    <color name="primary_red">#EF4444</color>
+    <color name="primary_purple">#7C3AED</color>
+    <color name="background_cream">#FFFBF2</color>
+    <color name="text_dark">#1E293B</color>
+    <color name="card_shadow">#1A0F172A</color>
+
+    <!-- Tactile Classroom surfaces & borders -->
+    <color name="surface_canvas">#FFFBF2</color>
+    <color name="surface_card">#FFFFFF</color>
+    <color name="surface_subtle">#F3EDE0</color>
+    <color name="surface_stage">#F8FAFC</color>
+    <color name="border_soft">#E5DFD2</color>
+    <color name="border_option">#CBD5E1</color>
+    <color name="scrim_overlay">#B30F172A</color>
+
+    <!-- Typography -->
+    <color name="text_primary">#1E293B</color>
+    <color name="text_secondary">#475569</color>
+    <color name="text_muted">#64748B</color>
+
+    <!-- Brand & Mode Accents (WCAG AA+ contrast) -->
+    <color name="brand_primary">#2563EB</color>
+    <color name="brand_primary_dark">#1D4ED8</color>
+    <color name="brand_primary_soft">#EFF6FF</color>
+    <color name="brand_primary_border">#BFDBFE</color>
+
+    <color name="mode_counting_accent">#059669</color>
+    <color name="mode_counting_bg">#ECFDF5</color>
+    <color name="mode_counting_border">#A7F3D0</color>
+
+    <color name="mode_recognition_accent">#D97706</color>
+    <color name="mode_recognition_bg">#FFFBEB</color>
+    <color name="mode_recognition_border">#FDE68A</color>
+
+    <color name="mode_missing_accent">#7C3AED</color>
+    <color name="mode_missing_bg">#F5F3FF</color>
+    <color name="mode_missing_border">#DDD6FE</color>
+
+    <!-- Difficulty selector -->
+    <color name="diff_easy_selected">#059669</color>
+    <color name="diff_easy_text">#047857</color>
+    <color name="diff_hard_selected">#DC2626</color>
+    <color name="diff_hard_text">#B91C1C</color>
+
+    <!-- Answer feedback states -->
+    <color name="feedback_correct_bg">#16A34A</color>
+    <color name="feedback_correct_stroke">#15803D</color>
+    <color name="feedback_wrong_bg">#DC2626</color>
+    <color name="feedback_wrong_stroke">#B91C1C</color>
+    <color name="feedback_ripple">#DBEAFE</color>
+
+    <!-- HUD & Timer -->
+    <color name="streak_bg">#FEF3C7</color>
+    <color name="streak_stroke">#FCD34D</color>
+    <color name="streak_text">#B45309</color>
+    <color name="timer_track">#E2E8F0</color>
+    <color name="timer_start">#22C55E</color>
+    <color name="timer_center">#F59E0B</color>
+    <color name="timer_end">#EF4444</color>
+    <color name="timer_urgent">#DC2626</color>
 </resources>

@@ -1,68 +1,77 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical"
-    android:padding="32dp"
     android:background="@drawable/dialog_background"
-    android:gravity="center">
+    android:gravity="center_horizontal"
+    android:orientation="vertical"
+    android:padding="28dp">
+
+    <TextView
+        android:id="@+id/emojiReaction"
+        android:layout_width="88dp"
+        android:layout_height="88dp"
+        android:layout_marginBottom="12dp"
+        android:background="@drawable/bg_streak_pill"
+        android:gravity="center"
+        android:text="🌟"
+        android:textSize="48sp" />
 
     <TextView
         android:id="@+id/gameOverTitle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Great Job! 🌟"
-        android:textSize="32sp"
-        android:textStyle="bold"
         android:fontFamily="casual"
-        android:textColor="@color/primary_blue"
-        android:layout_marginBottom="16dp"/>
-
-    <TextView
-        android:id="@+id/emojiReaction"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:textSize="64sp"
-        android:layout_marginBottom="16dp"/>
+        android:gravity="center"
+        android:text="@string/game_over_title"
+        android:textColor="@color/text_primary"
+        android:textSize="@dimen/modal_title_size"
+        android:textStyle="bold" />
 
     <TextView
         android:id="@+id/scoreText"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:textSize="28sp"
-        android:fontFamily="casual"
-        android:textStyle="bold"
-        android:textColor="@color/text_dark"
-        android:layout_marginBottom="24dp"/>
+        android:layout_marginTop="12dp"
+        android:fontFamily="sans-serif-medium"
+        android:text="Score: 0 / 0"
+        android:textColor="@color/brand_primary"
+        android:textSize="26sp"
+        android:textStyle="bold" />
 
-    <LinearLayout
-        android:layout_width="match_parent"
+    <TextView
+        android:id="@+id/accuracyBadgeText"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:gravity="center"
-        android:layout_marginTop="8dp">
+        android:layout_marginTop="8dp"
+        android:layout_marginBottom="22dp"
+        android:background="@drawable/bg_hud_pill"
+        android:fontFamily="sans-serif-medium"
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp"
+        android:paddingTop="6dp"
+        android:paddingBottom="6dp"
+        android:text="0% Accuracy"
+        android:textColor="@color/brand_primary"
+        android:textSize="15sp"
+        android:textStyle="bold" />
 
-        <Button
-            android:id="@+id/playAgainButton"
-            android:layout_width="match_parent"
-            android:layout_height="60dp"
-            android:text="🎮 Play Again!"
-            android:textSize="20sp"
-            android:fontFamily="casual"
-            android:textStyle="bold"
-            android:textColor="@color/white"
-            android:layout_marginBottom="12dp"
-            android:backgroundTint="@color/primary_green"/>
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/playAgainButton"
+        style="@style/Widget.MathFun.ModalButton"
+        android:text="@string/btn_play_again"
+        android:textColor="@color/white"
+        app:backgroundTint="@color/mode_counting_accent" />
 
-        <Button
-            android:id="@+id/mainMenuButton"
-            android:layout_width="match_parent"
-            android:layout_height="60dp"
-            android:text="🏠 Back to Home"
-            android:textSize="20sp"
-            android:fontFamily="casual"
-            android:textStyle="bold"
-            android:textColor="@color/white"
-            android:backgroundTint="@color/primary_purple"/>
-    </LinearLayout>
-</LinearLayout> 
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/mainMenuButton"
+        style="@style/Widget.MathFun.ModalButton"
+        android:layout_marginTop="12dp"
+        android:text="@string/btn_go_home"
+        android:textColor="@color/brand_primary"
+        app:backgroundTint="@color/brand_primary_soft"
+        app:strokeColor="@color/brand_primary_border"
+        app:strokeWidth="1.5dp" />
+
+</LinearLayout>

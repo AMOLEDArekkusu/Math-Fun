@@ -1,3 +1,43 @@
 <resources>
     <string name="app_name">Math Fun!</string>
+    <string name="home_subtitle">Pick a level and jump into a quick math challenge</string>
+
+    <!-- Game modes -->
+    <string name="mode_counting_title">Counting Fun</string>
+    <string name="mode_counting_desc">Count the animated emoji grid</string>
+    <string name="mode_recognition_title">Number Words</string>
+    <string name="mode_recognition_desc">Match numerals to English words</string>
+    <string name="mode_missing_title">Missing Numbers</string>
+    <string name="mode_missing_desc">Complete the number sequence</string>
+
+    <!-- Difficulty -->
+    <string name="difficulty_label">Difficulty Level</string>
+    <string name="difficulty_easy">Easy • 0–10</string>
+    <string name="difficulty_hard">Hard • 0–99</string>
+    <string name="difficulty_easy_short">Easy</string>
+    <string name="difficulty_hard_short">Hard</string>
+
+    <!-- Gameplay HUD & Prompts -->
+    <string name="pause_content_desc">Pause Game</string>
+    <string name="score_format">Score %1$d/%2$d</string>
+    <string name="streak_format">🔥 %1$d</string>
+    <string name="timer_seconds_format">%1$ds</string>
+    <string name="mode_badge_format">%1$s • %2$s</string>
+    <string name="prompt_counting">How many emojis do you see?</string>
+    <string name="prompt_recognition_hint">Pick the matching number word</string>
+    <string name="prompt_missing">What number is missing?</string>
+    <string name="speed_up_banner">⚡ Speed Up! ⚡</string>
+
+    <!-- Pause menu -->
+    <string name="pause_title">Take a Breather!</string>
+    <string name="pause_subtitle">Your timer is safely paused.</string>
+    <string name="btn_resume">Keep Playing</string>
+    <string name="btn_restart">Start Over</string>
+    <string name="btn_go_home">Back to Home</string>
+
+    <!-- Game over dialog -->
+    <string name="game_over_title">Round Complete!</string>
+    <string name="game_over_score_format">Score: %1$d / %2$d</string>
+    <string name="game_over_accuracy_format">%1$d%% Accuracy</string>
+    <string name="btn_play_again">Play Again</string>
 </resources>

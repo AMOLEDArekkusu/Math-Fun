@@ -1,6 +1,9 @@
 package my.edu.utar.individualasm;
 
 import android.app.AlertDialog;
+import android.content.res.Configuration;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.media.MediaPlayer;
 import android.os.Build;
 import android.os.Bundle;
@@ -8,13 +11,17 @@ import android.os.CountDownTimer;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.os.VibratorManager;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.Button;
-import android.widget.ImageView;
+import android.widget.FrameLayout;
+import android.widget.GridLayout;
+import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
-import android.widget.Toast;
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
@@ -22,32 +29,26 @@ import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Random;
-import android.view.LayoutInflater;
-import android.widget.FrameLayout;
-import android.widget.ImageButton;
-import android.graphics.Color;
-import android.view.Gravity;
-import android.widget.GridLayout;
-import android.animation.ValueAnimator;
-import android.view.animation.LinearInterpolator;
-import android.view.WindowManager;
 
 public class GameActivity extends AppCompatActivity {
     private TextView questionText;
+    private TextView questionPromptHint;
+    private TextView modeBadgeText;
+    private TextView streakText;
     private LinearLayout optionsContainer;
     private TextView scoreText;
     private TextView timerText;
     private ProgressBar timerProgressBar;
-    private ImageView[] objectImages;
+    private final List<Button> currentOptionButtons = new ArrayList<>();
     private int currentScore = 0;
     private int totalQuestions = 0;
+    private int questionsAnswered = 0;
     private String gameMode;
     private boolean isHardMode;
-    private Random random = new Random();
+    private final Random random = new Random();
     private CountDownTimer timer;
     private MediaPlayer correctSoundPlayer;
     private MediaPlayer wrongSoundPlayer;
@@ -65,9 +66,10 @@ public class GameActivity extends AppCompatActivity {
     private FrameLayout pauseMenuContainer;
     private View pauseMenuView;
     private boolean isPaused = false;
+    private boolean isGameOver = false;
+    private boolean isAwaitingNextQuestion = false;
+    private Runnable pendingNextQuestionRunnable;
     private long timeRemaining = TIMER_DURATION;
-    private static final int REWARD_TIME = 5000; // 5 seconds in milliseconds
-    private static final int MAX_TIME = 60000; // Maximum time limit of 60 seconds
     private GridLayout emojiGrid;
     private static final String[] EMOJIS = {
         "🐶", "🐱", "🐭", "🐹", "🐰", "🦊", "🐻", "🐼", "🐨", "🐯",  // Animals
@@ -80,22 +82,20 @@ public class GameActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        
-        // Hide status bar and make app fullscreen
-        getWindow().setFlags(
-            WindowManager.LayoutParams.FLAG_FULLSCREEN,
-            WindowManager.LayoutParams.FLAG_FULLSCREEN
-        );
-        
-        // Hide navigation bar and make the app truly immersive
+
+        // Hide navigation and status bars cleanly with WindowInsetsControllerCompat
         hideSystemUI();
-        
+
         setContentView(R.layout.activity_game);
 
         // Initialize views
         questionText = findViewById(R.id.questionText);
+        questionPromptHint = findViewById(R.id.questionPromptHint);
+        modeBadgeText = findViewById(R.id.modeBadgeText);
+        streakText = findViewById(R.id.streakText);
         optionsContainer = findViewById(R.id.optionsContainer);
         scoreText = findViewById(R.id.scoreText);
+        timerText = findViewById(R.id.timerText);
         timerProgressBar = findViewById(R.id.timerProgressBar);
         pauseMenuContainer = findViewById(R.id.pauseMenuContainer);
         ImageButton pauseButton = findViewById(R.id.pauseButton);
@@ -104,12 +104,11 @@ public class GameActivity extends AppCompatActivity {
         // Set up timer progress bar
         timerProgressBar.setMax(TIMER_DURATION);
         timerProgressBar.setProgress(TIMER_DURATION);
+        updateTimerText(TIMER_DURATION);
 
         // Set up pause button with direct click listener
-        pauseButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                android.util.Log.d("GameActivity", "Pause button clicked");
+        pauseButton.setOnClickListener(v -> {
+            if (!isGameOver) {
                 togglePause();
             }
         });
@@ -117,24 +116,34 @@ public class GameActivity extends AppCompatActivity {
         // Initialize pause menu
         initializePauseMenu();
 
-        // Get game mode and difficulty
+        // Get game mode and difficulty with safe fallback
         gameMode = getIntent().getStringExtra("GAME_MODE");
+        if (gameMode == null) {
+            gameMode = "COUNTING";
+        }
         isHardMode = getIntent().getBooleanExtra("IS_HARD_MODE", false);
 
-        // Set title based on game mode
-        String title = "";
+        // Set title and HUD mode badge based on game mode
+        String title;
         switch (gameMode) {
-            case "COUNTING":
-                title = "Counting Fun";
-                break;
             case "RECOGNITION":
-                title = "Number Words";
+                title = getString(R.string.mode_recognition_title);
                 break;
             case "MISSING":
-                title = "Missing Numbers";
+                title = getString(R.string.mode_missing_title);
+                break;
+            case "COUNTING":
+            default:
+                title = getString(R.string.mode_counting_title);
                 break;
         }
         setTitle(title);
+        if (modeBadgeText != null) {
+            String diffLabel = getString(isHardMode
+                    ? R.string.difficulty_hard_short
+                    : R.string.difficulty_easy_short);
+            modeBadgeText.setText(getString(R.string.mode_badge_format, title, diffLabel));
+        }
 
         // Initialize sound players
         initializeSoundPlayers();
@@ -143,10 +152,10 @@ public class GameActivity extends AppCompatActivity {
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
-                if (isPaused) {
+                if (!isGameOver) {
                     togglePause();
                 } else {
-                    togglePause();
+                    finish();
                 }
             }
         });
@@ -166,7 +175,6 @@ public class GameActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        // Re-hide system UI when resuming
         hideSystemUI();
     }
 
@@ -182,40 +190,31 @@ public class GameActivity extends AppCompatActivity {
 
     private void initializeSoundPlayers() {
         try {
-            // Initialize correct answer sound
             correctSoundPlayer = MediaPlayer.create(this, R.raw.correct_answer);
             if (correctSoundPlayer != null) {
-                correctSoundPlayer.setVolume(0.5f, 0.5f); // Set moderate volume
+                correctSoundPlayer.setVolume(0.5f, 0.5f);
             }
-            
-            // Initialize wrong answer sound
+
             wrongSoundPlayer = MediaPlayer.create(this, R.raw.wrong_answer);
             if (wrongSoundPlayer != null) {
-                wrongSoundPlayer.setVolume(0.5f, 0.5f); // Set moderate volume
+                wrongSoundPlayer.setVolume(0.5f, 0.5f);
             }
         } catch (Exception e) {
             android.util.Log.e("GameActivity", "Error initializing sound players: " + e.getMessage());
-            // Continue without sound if there's an error
         }
     }
 
     private void initializePauseMenu() {
-        android.util.Log.d("GameActivity", "Initializing pause menu");
-        // Inflate pause menu layout
-        pauseMenuView = LayoutInflater.from(this).inflate(R.layout.pause_menu_layout, null);
-        pauseMenuContainer = findViewById(R.id.pauseMenuContainer);
-        
-        // Ensure we have the container
+        pauseMenuView = LayoutInflater.from(this).inflate(R.layout.pause_menu_layout, pauseMenuContainer, false);
         if (pauseMenuContainer == null) {
             android.util.Log.e("GameActivity", "pauseMenuContainer is null!");
             return;
         }
-        
-        pauseMenuContainer.removeAllViews(); // Clear any existing views
+
+        pauseMenuContainer.removeAllViews();
         pauseMenuContainer.addView(pauseMenuView);
         pauseMenuContainer.setVisibility(View.GONE);
 
-        // Set up pause menu buttons
         Button resumeButton = pauseMenuView.findViewById(R.id.resumeButton);
         Button restartButton = pauseMenuView.findViewById(R.id.restartButton);
         Button mainMenuButton = pauseMenuView.findViewById(R.id.mainMenuButton);
@@ -225,25 +224,24 @@ public class GameActivity extends AppCompatActivity {
             return;
         }
 
-        resumeButton.setOnClickListener(v -> {
-            android.util.Log.d("GameActivity", "Resume button clicked");
-            togglePause();
-        });
-        
+        resumeButton.setOnClickListener(v -> togglePause());
+
         restartButton.setOnClickListener(v -> {
-            android.util.Log.d("GameActivity", "Restart button clicked");
-            togglePause();
+            isPaused = false;
+            pauseMenuView.animate().cancel();
+            pauseMenuContainer.setVisibility(View.GONE);
             startNewGame();
         });
-        
-        mainMenuButton.setOnClickListener(v -> {
-            android.util.Log.d("GameActivity", "Main menu button clicked");
-            finish();
-        });
+
+        mainMenuButton.setOnClickListener(v -> finish());
     }
 
-    private void startTimer() {
-        startTimer(TIMER_DURATION);
+    private void cancelPendingNextQuestion() {
+        if (pendingNextQuestionRunnable != null && optionsContainer != null) {
+            optionsContainer.removeCallbacks(pendingNextQuestionRunnable);
+            pendingNextQuestionRunnable = null;
+        }
+        isAwaitingNextQuestion = false;
     }
 
     private void startTimer(long duration) {
@@ -251,13 +249,14 @@ public class GameActivity extends AppCompatActivity {
             timer.cancel();
         }
 
+        timerProgressBar.setMax(currentTimerDuration);
         timer = new CountDownTimer(duration, TIMER_UPDATE_INTERVAL) {
             @Override
             public void onTick(long millisUntilFinished) {
                 timeRemaining = millisUntilFinished;
                 timerProgressBar.setProgress((int) millisUntilFinished);
-                
-                // Update progress bar max value if timer duration changes
+                updateTimerText(millisUntilFinished);
+
                 if (timerProgressBar.getMax() != currentTimerDuration) {
                     timerProgressBar.setMax(currentTimerDuration);
                 }
@@ -265,119 +264,149 @@ public class GameActivity extends AppCompatActivity {
 
             @Override
             public void onFinish() {
+                timeRemaining = 0;
                 timerProgressBar.setProgress(0);
-                showGameOverDialog();
+                updateTimerText(0);
+                cancelPendingNextQuestion();
+                if (!isFinishing() && !isDestroyed()) {
+                    showGameOverDialog();
+                }
             }
         }.start();
     }
 
+    private void updateTimerText(long millisRemaining) {
+        if (timerText == null) return;
+        int seconds = (int) Math.max(0, Math.ceil(millisRemaining / 1000.0));
+        timerText.setText(getString(R.string.timer_seconds_format, seconds));
+        int colorRes = seconds <= 8 ? R.color.timer_urgent : R.color.text_secondary;
+        timerText.setTextColor(ContextCompat.getColor(this, colorRes));
+    }
+
     private void startNewGame() {
+        cancelPendingNextQuestion();
+        isGameOver = false;
+        isPaused = false;
+
         // Reset score and questions
         currentScore = 0;
         totalQuestions = 0;
+        questionsAnswered = 0;
         consecutiveCorrectAnswers = 0;
         currentTimerDuration = TIMER_DURATION;
-        updateScore();
 
         // Start timer with initial duration
         timeRemaining = currentTimerDuration;
+        timerProgressBar.setMax(currentTimerDuration);
+        timerProgressBar.setProgress(currentTimerDuration);
+        updateTimerText(timeRemaining);
         startTimer(timeRemaining);
 
-        // Generate first question
+        // Generate first question (also updates HUD score and streak)
         generateQuestion();
     }
 
     private void showGameOverDialog() {
-        // Inflate custom layout
+        isGameOver = true;
+        if (timer != null) {
+            timer.cancel();
+        }
+
         View dialogView = LayoutInflater.from(this).inflate(R.layout.game_over_dialog, null);
-        
-        // Get references to views
-        TextView scoreText = dialogView.findViewById(R.id.scoreText);
+
+        TextView dialogScoreText = dialogView.findViewById(R.id.scoreText);
+        TextView accuracyBadgeText = dialogView.findViewById(R.id.accuracyBadgeText);
         TextView emojiReaction = dialogView.findViewById(R.id.emojiReaction);
         Button playAgainButton = dialogView.findViewById(R.id.playAgainButton);
         Button mainMenuButton = dialogView.findViewById(R.id.mainMenuButton);
-        
-        // Calculate score percentage, handling the case when no questions were answered
-        int questionsAttempted = Math.max(1, totalQuestions - 1); // Ensure we don't divide by zero
-        float scorePercentage = (float) currentScore / questionsAttempted * 100;
-        
-        // Set score text with animation
-        String scoreString = String.format("Score: %d/%d (%.0f%%)", currentScore, totalQuestions - 1, scorePercentage);
-        scoreText.setText(scoreString);
-        
-        // Set emoji reaction based on score
+
+        int attempted = questionsAnswered;
+        int scorePercentage = attempted > 0 ? Math.round((float) currentScore / attempted * 100f) : 0;
+
+        dialogScoreText.setText(getString(R.string.game_over_score_format, currentScore, attempted));
+        if (accuracyBadgeText != null) {
+            accuracyBadgeText.setText(getString(R.string.game_over_accuracy_format, scorePercentage));
+        }
+
         String emoji;
-        if (scorePercentage >= 80) {
-            emoji = "🌟"; // Excellent
-        } else if (scorePercentage >= 60) {
-            emoji = "😊"; // Good
-        } else if (scorePercentage >= 40) {
-            emoji = "🙂"; // Fair
+        if (scorePercentage >= 80 && attempted > 0) {
+            emoji = "🌟";
+        } else if (scorePercentage >= 60 && attempted > 0) {
+            emoji = "😊";
+        } else if (scorePercentage >= 40 && attempted > 0) {
+            emoji = "🙂";
         } else {
-            emoji = "🌱"; // Keep growing
+            emoji = "🌱";
         }
         emojiReaction.setText(emoji);
-        
-        // Create and show dialog
+
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
         builder.setView(dialogView);
         AlertDialog dialog = builder.create();
-        
-        // Set button click listeners
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        }
+
         playAgainButton.setOnClickListener(v -> {
             dialog.dismiss();
             startNewGame();
         });
-        
+
         mainMenuButton.setOnClickListener(v -> {
             dialog.dismiss();
             finish();
         });
-        
-        // Show dialog with animation
+
+        dialog.setCancelable(false);
+        dialog.setCanceledOnTouchOutside(false);
         dialog.show();
-        
+
+        // Constrain dialog width neatly across phone and tablet screens
+        if (dialog.getWindow() != null) {
+            int dialogWidth = getResources().getDimensionPixelSize(R.dimen.modal_card_width);
+            dialog.getWindow().setLayout(dialogWidth, LinearLayout.LayoutParams.WRAP_CONTENT);
+        }
+
         // Animate views
         dialogView.setAlpha(0f);
-        dialogView.animate().alpha(1f).setDuration(300).start();
-        
-        scoreText.setTranslationY(50f);
-        scoreText.setAlpha(0f);
-        scoreText.animate()
+        dialogView.animate().alpha(1f).setDuration(260).start();
+
+        dialogScoreText.setTranslationY(36f);
+        dialogScoreText.setAlpha(0f);
+        dialogScoreText.animate()
                 .translationY(0f)
                 .alpha(1f)
-                .setDuration(500)
-                .setStartDelay(200)
+                .setDuration(420)
+                .setStartDelay(160)
                 .start();
-        
+
         emojiReaction.setScaleX(0f);
         emojiReaction.setScaleY(0f);
         emojiReaction.animate()
                 .scaleX(1f)
                 .scaleY(1f)
-                .setDuration(500)
-                .setStartDelay(400)
+                .setDuration(450)
+                .setStartDelay(280)
                 .setInterpolator(new android.view.animation.OvershootInterpolator())
                 .start();
-        
-        // Prevent dialog from being dismissed by back button or outside touch
-        dialog.setCancelable(false);
-        dialog.setCanceledOnTouchOutside(false);
     }
 
     private void generateQuestion() {
+        isAwaitingNextQuestion = false;
         totalQuestions++;
         optionsContainer.removeAllViews();
+        currentOptionButtons.clear();
 
         switch (gameMode) {
-            case "COUNTING":
-                generateCountingQuestion();
-                break;
             case "RECOGNITION":
                 generateRecognitionQuestion();
                 break;
             case "MISSING":
                 generateMissingNumberQuestion();
+                break;
+            case "COUNTING":
+            default:
+                generateCountingQuestion();
                 break;
         }
 
@@ -386,72 +415,83 @@ public class GameActivity extends AppCompatActivity {
 
     private void generateCountingQuestion() {
         int count = isHardMode ? random.nextInt(15) + 5 : random.nextInt(5) + 1;
-        questionText.setText("How many emojis do you see?");
+
+        if (questionPromptHint != null) {
+            questionPromptHint.setVisibility(View.GONE);
+        }
+        questionText.setTextSize(TypedValue.COMPLEX_UNIT_PX,
+                getResources().getDimension(R.dimen.question_text_size));
+        questionText.setText(R.string.prompt_counting);
         correctAnswer = String.valueOf(count);
 
-        // Clear previous emojis
+        // Show and populate emoji grid
+        emojiGrid.setVisibility(View.VISIBLE);
         emojiGrid.removeAllViews();
 
-        // Select a random emoji for this question
         String selectedEmoji = EMOJIS[random.nextInt(EMOJIS.length)];
-
-        // Calculate grid dimensions
         int maxColumns = 5;
-        
         int rows = (count + maxColumns - 1) / maxColumns;
         emojiGrid.setRowCount(rows);
-        emojiGrid.setColumnCount(maxColumns);
+        emojiGrid.setColumnCount(Math.min(count, maxColumns));
 
-        // Add emojis to grid
+        float emojiTextSizePx = getResources().getDimension(R.dimen.emoji_text_size);
+        int emojiMarginPx = getResources().getDimensionPixelSize(R.dimen.emoji_margin);
+
         for (int i = 0; i < count; i++) {
             TextView emojiView = new TextView(this);
             emojiView.setText(selectedEmoji);
-            emojiView.setTextSize(36);
+            emojiView.setTextSize(TypedValue.COMPLEX_UNIT_PX, emojiTextSizePx);
             emojiView.setGravity(Gravity.CENTER);
-            
-            // Create layout parameters for the emoji
+
             GridLayout.LayoutParams params = new GridLayout.LayoutParams();
             params.width = GridLayout.LayoutParams.WRAP_CONTENT;
             params.height = GridLayout.LayoutParams.WRAP_CONTENT;
-            params.setMargins(8, 8, 8, 8);
-            
-            // Make emojis appear in random positions within the grid
+            params.setMargins(emojiMarginPx, emojiMarginPx, emojiMarginPx, emojiMarginPx);
+
             int row = i / maxColumns;
             int col = i % maxColumns;
             params.rowSpec = GridLayout.spec(row);
             params.columnSpec = GridLayout.spec(col);
             params.setGravity(Gravity.CENTER);
-            
+
             emojiView.setLayoutParams(params);
-            
-            // Add animation effect
+
             emojiView.setAlpha(0f);
             emojiView.animate()
                     .alpha(1f)
-                    .setDuration(300)
-                    .setStartDelay(i * 100)
+                    .setDuration(260)
+                    .setStartDelay(i * 65L)
                     .start();
-            
+
             emojiGrid.addView(emojiView);
         }
 
         List<Integer> options = generateOptions(count, isHardMode ? 20 : 10);
+        List<String> labels = new ArrayList<>();
         for (Integer option : options) {
-            addOptionButton(String.valueOf(option), String.valueOf(option));
+            labels.add(String.valueOf(option));
         }
+        populateOptions(labels, labels, true);
     }
 
     private void generateRecognitionQuestion() {
-        // Generate a random number based on difficulty
         int number = isHardMode ? random.nextInt(100) : random.nextInt(11);
+
+        emojiGrid.setVisibility(View.GONE);
+        emojiGrid.removeAllViews();
+
+        if (questionPromptHint != null) {
+            questionPromptHint.setText(R.string.prompt_recognition_hint);
+            questionPromptHint.setVisibility(View.VISIBLE);
+        }
+        questionText.setTextSize(TypedValue.COMPLEX_UNIT_PX,
+                getResources().getDimension(R.dimen.question_hero_text_size));
         questionText.setText(String.valueOf(number));
         correctAnswer = convertNumberToWords(number);
 
-        // Create list of 4 unique options
         List<String> options = new ArrayList<>();
-        options.add(correctAnswer); // Add correct answer
+        options.add(correctAnswer);
 
-        // Add wrong options until we have 4 total options
         while (options.size() < 4) {
             int wrongNumber = isHardMode ? random.nextInt(100) : random.nextInt(11);
             String wrongWord = convertNumberToWords(wrongNumber);
@@ -460,19 +500,16 @@ public class GameActivity extends AppCompatActivity {
             }
         }
 
-        // Shuffle the options
         Collections.shuffle(options);
 
-        // Clear previous options
-        optionsContainer.removeAllViews();
-
-        // Set container orientation to vertical for phone layout
-        optionsContainer.setOrientation(LinearLayout.VERTICAL);
-
-        // Add the options
+        List<String> displayLabels = new ArrayList<>();
         for (String option : options) {
-            addOptionButton(option.toUpperCase(), option);
+            displayLabels.add(formatWordLabel(option));
         }
+
+        // Use 2x2 grid on tablet; full-width stacked buttons on phones so long hyphenated words stay legible
+        boolean isTablet = getResources().getBoolean(R.bool.isTablet);
+        populateOptions(displayLabels, options, isTablet);
     }
 
     private void generateMissingNumberQuestion() {
@@ -481,33 +518,47 @@ public class GameActivity extends AppCompatActivity {
         int length = 5;
         int missingIndex = random.nextInt(length);
 
-        StringBuilder question = new StringBuilder("What number is missing?\n");
+        emojiGrid.setVisibility(View.GONE);
+        emojiGrid.removeAllViews();
+
+        StringBuilder sequenceLine = new StringBuilder();
         List<Integer> sequence = new ArrayList<>();
-        
+
         for (int i = 0; i < length; i++) {
             int num = start + (i * step);
+            if (i > 0) {
+                sequenceLine.append("   ");
+            }
             if (i == missingIndex) {
-                question.append("__ ");
+                sequenceLine.append("?");
             } else {
-                question.append(num).append(" ");
+                sequenceLine.append(num);
             }
             sequence.add(num);
         }
 
-        questionText.setText(question.toString());
+        if (questionPromptHint != null) {
+            questionPromptHint.setText(R.string.prompt_missing);
+            questionPromptHint.setVisibility(View.VISIBLE);
+        }
+        questionText.setTextSize(TypedValue.COMPLEX_UNIT_PX,
+                getResources().getDimension(R.dimen.question_sequence_text_size));
+        questionText.setText(sequenceLine.toString());
+
         int correctNum = sequence.get(missingIndex);
         correctAnswer = String.valueOf(correctNum);
 
-        // Check if we're on a tablet
-        boolean isTablet = getResources().getBoolean(R.bool.isTablet);
-        
-        // Set container orientation based on device
-        optionsContainer.setOrientation(isTablet ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
-
         List<Integer> options = generateOptions(correctNum, isHardMode ? 99 : 10);
+        List<String> labels = new ArrayList<>();
         for (Integer option : options) {
-            addOptionButton(String.valueOf(option), String.valueOf(option));
+            labels.add(String.valueOf(option));
         }
+        populateOptions(labels, labels, true);
+    }
+
+    private String formatWordLabel(String word) {
+        if (word == null || word.isEmpty()) return "";
+        return Character.toUpperCase(word.charAt(0)) + word.substring(1);
     }
 
     private List<Integer> generateOptions(int correctAnswer, int maxNumber) {
@@ -518,23 +569,6 @@ public class GameActivity extends AppCompatActivity {
             int option = random.nextInt(maxNumber + 1);
             if (!options.contains(option)) {
                 options.add(option);
-            }
-        }
-
-        Collections.shuffle(options);
-        return options;
-    }
-
-    private List<String> generateWordOptions(int number) {
-        List<String> options = new ArrayList<>();
-        options.add(convertNumberToWords(number)); // Add correct answer
-
-        // Add wrong options until we have 4 total options
-        while (options.size() < 4) {
-            int wrongNumber = isHardMode ? random.nextInt(100) : random.nextInt(11);
-            String wrongWord = convertNumberToWords(wrongNumber);
-            if (!options.contains(wrongWord)) {
-                options.add(wrongWord);
             }
         }
 
@@ -564,52 +598,98 @@ public class GameActivity extends AppCompatActivity {
         }
     }
 
-    private void addOptionButton(String text, String value) {
-        Button button = new Button(this);
-        button.setText(text);
-        
-        // Phone-specific button styling
-        button.setLayoutParams(new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT
-        ));
-        button.setPadding(20, 20, 20, 20);
-        button.setOnClickListener(v -> checkAnswer(value));
-        optionsContainer.addView(button);
+    private void populateOptions(List<String> labels, List<String> values, boolean useTwoColumnGrid) {
+        optionsContainer.removeAllViews();
+        optionsContainer.setOrientation(LinearLayout.VERTICAL);
+        currentOptionButtons.clear();
+
+        int spacingPx = getResources().getDimensionPixelSize(R.dimen.answer_button_spacing);
+        boolean isLandscape = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
+        boolean gridMode = useTwoColumnGrid || isLandscape;
+
+        if (gridMode && labels.size() == 4) {
+            for (int row = 0; row < 2; row++) {
+                LinearLayout rowLayout = new LinearLayout(this);
+                rowLayout.setOrientation(LinearLayout.HORIZONTAL);
+                LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                );
+                if (row == 0) {
+                    rowParams.bottomMargin = spacingPx;
+                }
+                rowLayout.setLayoutParams(rowParams);
+
+                for (int col = 0; col < 2; col++) {
+                    int index = row * 2 + col;
+                    Button button = createOptionButton(labels.get(index), values.get(index));
+                    LinearLayout.LayoutParams btnParams = new LinearLayout.LayoutParams(
+                            0,
+                            LinearLayout.LayoutParams.WRAP_CONTENT,
+                            1f
+                    );
+                    if (col == 0) {
+                        btnParams.setMarginEnd(spacingPx / 2);
+                    } else {
+                        btnParams.setMarginStart(spacingPx / 2);
+                    }
+                    button.setLayoutParams(btnParams);
+                    rowLayout.addView(button);
+                    currentOptionButtons.add(button);
+                }
+                optionsContainer.addView(rowLayout);
+            }
+        } else {
+            for (int i = 0; i < labels.size(); i++) {
+                Button button = createOptionButton(labels.get(i), values.get(i));
+                LinearLayout.LayoutParams btnParams = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                );
+                if (i < labels.size() - 1) {
+                    btnParams.bottomMargin = spacingPx;
+                }
+                button.setLayoutParams(btnParams);
+                optionsContainer.addView(button);
+                currentOptionButtons.add(button);
+            }
+        }
     }
 
-    private void checkAnswer(String selectedAnswer) {
+    private Button createOptionButton(String text, String value) {
+        Button button = (Button) LayoutInflater.from(this)
+                .inflate(R.layout.item_answer_option, optionsContainer, false);
+        button.setText(text);
+        button.setOnClickListener(v -> checkAnswer(button, value));
+        return button;
+    }
+
+    private void setOptionButtonsEnabled(boolean enabled) {
+        optionsContainer.setEnabled(enabled);
+        for (Button button : currentOptionButtons) {
+            if (button != null) {
+                button.setEnabled(enabled);
+            }
+        }
+    }
+
+    private void checkAnswer(Button selectedButton, String selectedAnswer) {
         try {
-            // Get the clicked button
-            Button selectedButton = null;
-            for (int i = 0; i < optionsContainer.getChildCount(); i++) {
-                View child = optionsContainer.getChildAt(i);
-                if (child instanceof Button && child.isEnabled()) {
-                    Button button = (Button) child;
-                    if (button.getText().toString().equalsIgnoreCase(selectedAnswer)) {
-                        selectedButton = button;
-                        break;
-                    }
-                }
+            if (selectedButton == null || !selectedButton.isEnabled() || isPaused || isGameOver) {
+                return;
             }
 
-            if (selectedButton == null) return;
-
-            // Disable all buttons to prevent multiple answers
-            for (int i = 0; i < optionsContainer.getChildCount(); i++) {
-                View view = optionsContainer.getChildAt(i);
-                if (view != null) {
-                    view.setEnabled(false);
-                }
-            }
+            // Disable all buttons immediately to prevent multiple answers
+            setOptionButtonsEnabled(false);
+            isAwaitingNextQuestion = true;
+            questionsAnswered++;
 
             boolean isCorrect = selectedAnswer.equalsIgnoreCase(correctAnswer);
-            
-            // Vibrator service for haptic feedback
+
+            // Vibrator service for haptic feedback on wrong answer
             try {
                 if (!isCorrect) {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                        // For Android 12 (API 31) and above
                         VibratorManager vibratorManager = (VibratorManager) getSystemService(VIBRATOR_MANAGER_SERVICE);
                         if (vibratorManager != null) {
                             Vibrator vibrator = vibratorManager.getDefaultVibrator();
@@ -620,7 +700,6 @@ public class GameActivity extends AppCompatActivity {
                             }
                         }
                     } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                        // For Android 8.0 (API 26) to Android 11
                         Vibrator vibrator = (Vibrator) getSystemService(VIBRATOR_SERVICE);
                         if (vibrator != null && vibrator.hasVibrator()) {
                             long[] pattern = {0, 50, 50, 50};
@@ -628,62 +707,54 @@ public class GameActivity extends AppCompatActivity {
                             vibrator.vibrate(effect);
                         }
                     }
-                    // For API 24-25: No vibration to avoid deprecated API
                 }
             } catch (Exception e) {
                 // Ignore vibration errors
             }
-            
+
             // Play sound effects
             playAnswerSound(isCorrect);
-            
+
             if (!isFinishing() && !isDestroyed()) {
                 if (isCorrect) {
                     currentScore++;
                     consecutiveCorrectAnswers++;
-                    
-                    // Check if we need to reduce timer duration
-                    if (consecutiveCorrectAnswers % CORRECT_ANSWERS_THRESHOLD == 0) {
+
+                    if (consecutiveCorrectAnswers % CORRECT_ANSWERS_THRESHOLD == 0
+                            && currentTimerDuration > MIN_TIMER_DURATION) {
                         reduceTimerDuration();
+                    } else {
+                        resetTimer();
                     }
-                    
-                    // Reset timer to current time limit for correct answer
-                    resetTimer();
-                    
-                    // Correct answer animation
+
                     selectedButton.setBackgroundResource(R.drawable.correct_answer_background);
                     selectedButton.setTextColor(ContextCompat.getColor(this, R.color.white));
-                    
-                    // Celebrate with emoji animation
-                    if (emojiGrid != null) {
+
+                    // Celebrate with emoji bounce animation
+                    if (emojiGrid != null && emojiGrid.getVisibility() == View.VISIBLE) {
                         for (int i = 0; i < emojiGrid.getChildCount(); i++) {
                             View emoji = emojiGrid.getChildAt(i);
                             if (emoji != null) {
                                 emoji.animate()
                                     .scaleX(1.2f)
                                     .scaleY(1.2f)
-                                    .setDuration(200)
-                                    .withEndAction(() -> {
-                                        emoji.animate()
-                                            .scaleX(1f)
-                                            .scaleY(1f)
-                                            .setDuration(200)
-                                            .start();
-                                    })
-                                    .setStartDelay(i * 50)
+                                    .setDuration(180)
+                                    .withEndAction(() -> emoji.animate()
+                                        .scaleX(1f)
+                                        .scaleY(1f)
+                                        .setDuration(180)
+                                        .start())
+                                    .setStartDelay(i * 40L)
                                     .start();
                             }
                         }
                     }
                 } else {
-                    // Reset consecutive correct answers on wrong answer
                     consecutiveCorrectAnswers = 0;
-                    
-                    // Wrong answer animation
+
                     selectedButton.setBackgroundResource(R.drawable.wrong_answer_background);
                     selectedButton.setTextColor(ContextCompat.getColor(this, R.color.white));
-                    
-                    // Shake animation for wrong answer
+
                     android.view.animation.Animation shake = new android.view.animation.TranslateAnimation(0, 10, 0, 0);
                     shake.setDuration(50);
                     shake.setRepeatCount(3);
@@ -691,15 +762,20 @@ public class GameActivity extends AppCompatActivity {
                     selectedButton.startAnimation(shake);
                 }
 
-                // Wait briefly to show the result before moving to next question
-                optionsContainer.postDelayed(() -> {
-                    if (!isFinishing() && !isDestroyed()) {
+                updateScore();
+
+                // Wait briefly to show feedback before advancing to next question
+                cancelPendingNextQuestion();
+                isAwaitingNextQuestion = true;
+                pendingNextQuestionRunnable = () -> {
+                    pendingNextQuestionRunnable = null;
+                    if (!isFinishing() && !isDestroyed() && !isPaused && !isGameOver) {
                         generateQuestion();
                     }
-                }, 1500);
+                };
+                optionsContainer.postDelayed(pendingNextQuestionRunnable, 1200);
             }
         } catch (Exception e) {
-            // Recover gracefully from any errors
             if (!isFinishing() && !isDestroyed()) {
                 generateQuestion();
             }
@@ -709,25 +785,22 @@ public class GameActivity extends AppCompatActivity {
     private void playAnswerSound(boolean isCorrect) {
         try {
             if (isCorrect) {
-                // Play correct answer sound
                 if (correctSoundPlayer != null) {
                     if (correctSoundPlayer.isPlaying()) {
-                        correctSoundPlayer.seekTo(0); // Reset to beginning if already playing
+                        correctSoundPlayer.seekTo(0);
                     }
                     correctSoundPlayer.start();
                 }
             } else {
-                // Play wrong answer sound
                 if (wrongSoundPlayer != null) {
                     if (wrongSoundPlayer.isPlaying()) {
-                        wrongSoundPlayer.seekTo(0); // Reset to beginning if already playing
+                        wrongSoundPlayer.seekTo(0);
                     }
                     wrongSoundPlayer.start();
                 }
             }
         } catch (Exception e) {
             android.util.Log.e("GameActivity", "Error playing sound: " + e.getMessage());
-            // Continue without sound if there's an error
         }
     }
 
@@ -735,65 +808,58 @@ public class GameActivity extends AppCompatActivity {
         if (timer != null) {
             timer.cancel();
         }
-        
-        // Reset to current time limit (which may be reduced based on consecutive correct answers)
         timeRemaining = currentTimerDuration;
         startTimer(timeRemaining);
     }
 
     private void reduceTimerDuration() {
-        // Calculate new timer duration
         int newDuration = currentTimerDuration - TIME_REDUCTION;
-        
-        // Ensure we don't go below minimum duration
         currentTimerDuration = Math.max(newDuration, MIN_TIMER_DURATION);
-        
-        // Update progress bar max
+
         timerProgressBar.setMax(currentTimerDuration);
-        
-        // Reset timer to new duration
         timeRemaining = currentTimerDuration;
         startTimer(timeRemaining);
-        
-        // Show speed up animation and message
+
         showSpeedUpAnimation();
     }
 
     private void showSpeedUpAnimation() {
-        // Create and show a temporary message
         TextView speedUpText = new TextView(this);
-        speedUpText.setText("⚡ Speed Up! ⚡");
+        speedUpText.setText(R.string.speed_up_banner);
         speedUpText.setTextSize(24);
-        speedUpText.setTextColor(ContextCompat.getColor(this, R.color.primary_purple));
+        speedUpText.setTextColor(ContextCompat.getColor(this, R.color.streak_text));
+        speedUpText.setBackgroundResource(R.drawable.bg_streak_pill);
+        int padH = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 20, getResources().getDisplayMetrics());
+        int padV = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 10, getResources().getDisplayMetrics());
+        speedUpText.setPadding(padH, padV, padH, padV);
         speedUpText.setTypeface(null, android.graphics.Typeface.BOLD);
-        speedUpText.setGravity(android.view.Gravity.CENTER);
-        
-        // Add to the layout
+        speedUpText.setGravity(Gravity.CENTER);
+
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.WRAP_CONTENT,
             FrameLayout.LayoutParams.WRAP_CONTENT
         );
-        params.gravity = android.view.Gravity.CENTER;
-        
+        params.gravity = Gravity.CENTER;
+
         FrameLayout rootView = findViewById(android.R.id.content);
         rootView.addView(speedUpText, params);
-        
-        // Animate
+
         speedUpText.setAlpha(0f);
-        speedUpText.setScaleX(0.5f);
-        speedUpText.setScaleY(0.5f);
-        
+        speedUpText.setScaleX(0.6f);
+        speedUpText.setScaleY(0.6f);
+
         speedUpText.animate()
             .alpha(1f)
-            .scaleX(1.2f)
-            .scaleY(1.2f)
-            .setDuration(300)
-            .withEndAction(() -> 
+            .scaleX(1.1f)
+            .scaleY(1.1f)
+            .setDuration(260)
+            .withEndAction(() ->
                 speedUpText.animate()
                     .alpha(0f)
-                    .scaleX(0.5f)
-                    .scaleY(0.5f)
+                    .scaleX(0.8f)
+                    .scaleY(0.8f)
                     .setDuration(300)
+                    .setStartDelay(350)
                     .withEndAction(() -> rootView.removeView(speedUpText))
                     .start()
             )
@@ -801,17 +867,20 @@ public class GameActivity extends AppCompatActivity {
     }
 
     private void updateScore() {
-        scoreText.setText(String.format("Score: %d/%d", currentScore, totalQuestions - 1));
+        scoreText.setText(getString(R.string.score_format, currentScore, questionsAnswered));
+        if (streakText != null) {
+            streakText.setText(getString(R.string.streak_format, consecutiveCorrectAnswers));
+        }
     }
 
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        cancelPendingNextQuestion();
         if (timer != null) {
             timer.cancel();
         }
-        
-        // Clean up MediaPlayer instances to prevent memory leaks
+
         if (correctSoundPlayer != null) {
             try {
                 if (correctSoundPlayer.isPlaying()) {
@@ -823,7 +892,7 @@ public class GameActivity extends AppCompatActivity {
                 android.util.Log.e("GameActivity", "Error releasing correct sound player: " + e.getMessage());
             }
         }
-        
+
         if (wrongSoundPlayer != null) {
             try {
                 if (wrongSoundPlayer.isPlaying()) {
@@ -840,11 +909,9 @@ public class GameActivity extends AppCompatActivity {
     @Override
     protected void onPause() {
         super.onPause();
-        
-        // Stop any currently playing sounds when pausing
         stopAllSounds();
-        
-        if (!isPaused) {
+
+        if (!isPaused && !isGameOver && !isFinishing()) {
             togglePause();
         }
     }
@@ -865,54 +932,51 @@ public class GameActivity extends AppCompatActivity {
     }
 
     private void togglePause() {
-        android.util.Log.d("GameActivity", "togglePause called, current state: " + isPaused);
+        if (isGameOver) return;
+
         isPaused = !isPaused;
-        
+        pauseMenuView.animate().cancel();
+
         if (isPaused) {
-            android.util.Log.d("GameActivity", "Pausing game");
-            // Pause the game
             if (timer != null) {
                 timer.cancel();
             }
+            boolean wasWaitingForNext = isAwaitingNextQuestion;
+            cancelPendingNextQuestion();
+            isAwaitingNextQuestion = wasWaitingForNext;
+
             pauseMenuContainer.setVisibility(View.VISIBLE);
-            
-            // Animate pause menu appearance
             pauseMenuView.setAlpha(0f);
             pauseMenuView.animate()
                 .alpha(1f)
-                .setDuration(300)
+                .setDuration(240)
                 .start();
-            
-            // Disable interaction with game elements
-            optionsContainer.setEnabled(false);
-            for (int i = 0; i < optionsContainer.getChildCount(); i++) {
-                optionsContainer.getChildAt(i).setEnabled(false);
-            }
+
+            setOptionButtonsEnabled(false);
             if (emojiGrid != null) {
                 emojiGrid.setEnabled(false);
             }
         } else {
-            android.util.Log.d("GameActivity", "Resuming game");
-            // Animate pause menu disappearance
             pauseMenuView.animate()
                 .alpha(0f)
-                .setDuration(300)
+                .setDuration(220)
                 .withEndAction(() -> {
+                    if (isPaused || isGameOver) return;
                     pauseMenuContainer.setVisibility(View.GONE);
-                    
-                    // Re-enable interaction with game elements
-                    optionsContainer.setEnabled(true);
-                    for (int i = 0; i < optionsContainer.getChildCount(); i++) {
-                        optionsContainer.getChildAt(i).setEnabled(true);
-                    }
+
                     if (emojiGrid != null) {
                         emojiGrid.setEnabled(true);
                     }
-                    
-                    // Resume the timer with remaining time
+
+                    if (isAwaitingNextQuestion) {
+                        generateQuestion();
+                    } else {
+                        setOptionButtonsEnabled(true);
+                    }
+
                     startTimer(timeRemaining);
                 })
                 .start();
         }
     }
-} 
+}

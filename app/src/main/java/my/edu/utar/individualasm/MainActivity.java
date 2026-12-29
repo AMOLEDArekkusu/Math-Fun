@@ -1,40 +1,35 @@
 package my.edu.utar.individualasm;
 
 import android.content.Intent;
-import android.os.Build;
 import android.os.Bundle;
 import android.widget.RadioGroup;
-import androidx.cardview.widget.CardView;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.cardview.widget.CardView;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
-import android.view.View;
-import android.view.WindowManager;
 
 public class MainActivity extends AppCompatActivity {
     private boolean isHardMode = false;
+    private RadioGroup difficultyGroup;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        
-        // Hide status bar and make app fullscreen
-        getWindow().setFlags(
-            WindowManager.LayoutParams.FLAG_FULLSCREEN,
-            WindowManager.LayoutParams.FLAG_FULLSCREEN
-        );
-        
-        // Hide navigation bar and make the app truly immersive
+
+        // Hide navigation and status bars cleanly with WindowInsetsControllerCompat
         hideSystemUI();
-        
+
         setContentView(R.layout.activity_main);
 
         // Initialize UI components
         CardView countingCard = findViewById(R.id.countingCard);
         CardView numberRecognitionCard = findViewById(R.id.numberRecognitionCard);
         CardView missingNumberCard = findViewById(R.id.missingNumberCard);
-        RadioGroup difficultyGroup = findViewById(R.id.difficultyGroup);
+        difficultyGroup = findViewById(R.id.difficultyGroup);
+
+        // Sync initial difficulty selection
+        isHardMode = difficultyGroup.getCheckedRadioButtonId() == R.id.hardLevel;
 
         // Handle difficulty selection
         difficultyGroup.setOnCheckedChangeListener((group, checkedId) -> {
@@ -48,6 +43,9 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void startGame(String gameMode) {
+        if (difficultyGroup != null) {
+            isHardMode = difficultyGroup.getCheckedRadioButtonId() == R.id.hardLevel;
+        }
         Intent intent = new Intent(this, GameActivity.class);
         intent.putExtra("GAME_MODE", gameMode);
         intent.putExtra("IS_HARD_MODE", isHardMode);

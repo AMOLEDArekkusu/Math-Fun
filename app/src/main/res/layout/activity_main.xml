@@ -1,193 +1,342 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/background_cream"
+    android:background="@color/surface_canvas"
+    android:fillViewport="true"
     tools:context=".MainActivity">
 
-    <TextView
-        android:id="@+id/titleText"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="32dp"
-        android:fontFamily="casual"
-        android:text="Math Fun!"
-        android:textColor="@color/primary_blue"
-        android:textSize="48sp"
-        android:textStyle="bold"
-        android:elevation="4dp"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
-
-    <LinearLayout
+    <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:orientation="vertical"
-        android:padding="16dp"
-        android:gravity="center"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/titleText">
+        android:layout_height="wrap_content"
+        android:paddingStart="@dimen/screen_padding_horizontal"
+        android:paddingEnd="@dimen/screen_padding_horizontal"
+        android:paddingTop="@dimen/screen_padding_vertical"
+        android:paddingBottom="@dimen/screen_padding_vertical">
 
-        <androidx.cardview.widget.CardView
-            android:id="@+id/countingCard"
-            android:layout_width="match_parent"
-            android:layout_height="120dp"
-            android:layout_margin="8dp"
-            app:cardBackgroundColor="@color/primary_green"
-            app:cardCornerRadius="24dp"
-            app:cardElevation="8dp">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:gravity="center"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="casual"
-                    android:text="🔢 Counting Fun!"
-                    android:textColor="@color/white"
-                    android:textSize="28sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="casual"
-                    android:text="Let's count together!"
-                    android:textColor="@color/white"
-                    android:textSize="16sp" />
-            </LinearLayout>
-        </androidx.cardview.widget.CardView>
-
-        <androidx.cardview.widget.CardView
-            android:id="@+id/numberRecognitionCard"
-            android:layout_width="match_parent"
-            android:layout_height="120dp"
-            android:layout_margin="8dp"
-            app:cardBackgroundColor="@color/primary_yellow"
-            app:cardCornerRadius="24dp"
-            app:cardElevation="8dp">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:gravity="center"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="casual"
-                    android:text="📝 Number Words"
-                    android:textColor="@color/text_dark"
-                    android:textSize="28sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="casual"
-                    android:text="Learn to read numbers!"
-                    android:textColor="@color/text_dark"
-                    android:textSize="16sp" />
-            </LinearLayout>
-        </androidx.cardview.widget.CardView>
-
-        <androidx.cardview.widget.CardView
-            android:id="@+id/missingNumberCard"
-            android:layout_width="match_parent"
-            android:layout_height="120dp"
-            android:layout_margin="8dp"
-            app:cardBackgroundColor="@color/primary_purple"
-            app:cardCornerRadius="24dp"
-            app:cardElevation="8dp">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:gravity="center"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="casual"
-                    android:text="🔍 Missing Numbers"
-                    android:textColor="@color/white"
-                    android:textSize="28sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="casual"
-                    android:text="Find the hidden numbers!"
-                    android:textColor="@color/white"
-                    android:textSize="16sp" />
-            </LinearLayout>
-        </androidx.cardview.widget.CardView>
-
-        <androidx.cardview.widget.CardView
-            android:id="@+id/difficultyCard"
-            android:layout_width="match_parent"
+        <!-- Header -->
+        <TextView
+            android:id="@+id/titleText"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_margin="8dp"
-            app:cardBackgroundColor="@color/white"
-            app:cardCornerRadius="24dp"
-            app:cardElevation="4dp">
+            android:layout_marginTop="12dp"
+            android:fontFamily="casual"
+            android:text="@string/app_name"
+            android:textColor="@color/brand_primary"
+            android:textSize="@dimen/title_text_size"
+            android:textStyle="bold"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <TextView
+            android:id="@+id/subtitleText"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            android:text="@string/home_subtitle"
+            android:textColor="@color/text_secondary"
+            android:textSize="@dimen/subtitle_text_size"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/titleText" />
+
+        <!-- Segmented Difficulty Selector Card -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/difficultyCard"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            app:cardBackgroundColor="@color/surface_card"
+            app:cardCornerRadius="@dimen/card_corner_radius"
+            app:cardElevation="2dp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/subtitleText"
+            app:strokeColor="@color/border_soft"
+            app:strokeWidth="1.5dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:padding="14dp">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:fontFamily="casual"
-                    android:text="Choose Your Level:"
-                    android:textColor="@color/text_dark"
-                    android:textSize="20sp"
+                    android:layout_marginBottom="10dp"
+                    android:fontFamily="sans-serif-medium"
+                    android:letterSpacing="0.04"
+                    android:text="@string/difficulty_label"
+                    android:textAllCaps="true"
+                    android:textColor="@color/text_muted"
+                    android:textSize="12sp"
                     android:textStyle="bold" />
 
                 <RadioGroup
                     android:id="@+id/difficultyGroup"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:background="@drawable/bg_difficulty_container"
                     android:orientation="horizontal"
-                    android:layout_marginTop="8dp">
+                    android:padding="4dp">
 
                     <RadioButton
                         android:id="@+id/easyLevel"
                         android:layout_width="0dp"
-                        android:layout_height="wrap_content"
+                        android:layout_height="@dimen/difficulty_height"
                         android:layout_weight="1"
+                        android:background="@drawable/bg_difficulty_easy_selector"
+                        android:button="@null"
                         android:checked="true"
-                        android:fontFamily="casual"
-                        android:text="🌟 Easy (0-10)"
-                        android:textColor="@color/primary_green"
-                        android:textSize="16sp" />
+                        android:fontFamily="sans-serif-medium"
+                        android:gravity="center"
+                        android:text="@string/difficulty_easy"
+                        android:textColor="@color/selector_easy_text_color"
+                        android:textSize="@dimen/difficulty_text_size"
+                        android:textStyle="bold" />
 
                     <RadioButton
                         android:id="@+id/hardLevel"
                         android:layout_width="0dp"
-                        android:layout_height="wrap_content"
+                        android:layout_height="@dimen/difficulty_height"
+                        android:layout_marginStart="4dp"
                         android:layout_weight="1"
-                        android:fontFamily="casual"
-                        android:text="🚀 Hard (0-99)"
-                        android:textColor="@color/primary_red"
-                        android:textSize="16sp" />
+                        android:background="@drawable/bg_difficulty_hard_selector"
+                        android:button="@null"
+                        android:fontFamily="sans-serif-medium"
+                        android:gravity="center"
+                        android:text="@string/difficulty_hard"
+                        android:textColor="@color/selector_hard_text_color"
+                        android:textSize="@dimen/difficulty_text_size"
+                        android:textStyle="bold" />
                 </RadioGroup>
             </LinearLayout>
-        </androidx.cardview.widget.CardView>
-    </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+        <!-- Mode Cards Stack -->
+        <LinearLayout
+            android:id="@+id/modesContainer"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:layout_marginBottom="12dp"
+            android:orientation="vertical"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/difficultyCard"
+            app:layout_constraintVertical_bias="0.0">
+
+            <!-- Counting Fun -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/countingCard"
+                style="@style/Widget.MathFun.ModeCard"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/mode_card_height"
+                android:layout_marginBottom="@dimen/mode_card_spacing"
+                app:cardBackgroundColor="@color/mode_counting_bg"
+                app:strokeColor="@color/mode_counting_border">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="18dp"
+                    android:paddingEnd="18dp">
+
+                    <FrameLayout
+                        android:layout_width="@dimen/mode_icon_size"
+                        android:layout_height="@dimen/mode_icon_size"
+                        android:background="@drawable/bg_icon_badge_counting">
+
+                        <ImageView
+                            android:layout_width="30dp"
+                            android:layout_height="30dp"
+                            android:layout_gravity="center"
+                            android:contentDescription="@string/mode_counting_title"
+                            android:src="@drawable/ic_counting"
+                            app:tint="@color/white" />
+                    </FrameLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="16dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="@string/mode_counting_title"
+                            android:textColor="@color/text_primary"
+                            android:textSize="@dimen/mode_title_size"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:fontFamily="sans-serif"
+                            android:text="@string/mode_counting_desc"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="@dimen/mode_desc_size" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="›"
+                        android:textColor="@color/mode_counting_accent"
+                        android:textSize="32sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Number Words -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/numberRecognitionCard"
+                style="@style/Widget.MathFun.ModeCard"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/mode_card_height"
+                android:layout_marginBottom="@dimen/mode_card_spacing"
+                app:cardBackgroundColor="@color/mode_recognition_bg"
+                app:strokeColor="@color/mode_recognition_border">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="18dp"
+                    android:paddingEnd="18dp">
+
+                    <FrameLayout
+                        android:layout_width="@dimen/mode_icon_size"
+                        android:layout_height="@dimen/mode_icon_size"
+                        android:background="@drawable/bg_icon_badge_recognition">
+
+                        <ImageView
+                            android:layout_width="30dp"
+                            android:layout_height="30dp"
+                            android:layout_gravity="center"
+                            android:contentDescription="@string/mode_recognition_title"
+                            android:src="@drawable/ic_recognition"
+                            app:tint="@color/white" />
+                    </FrameLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="16dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="@string/mode_recognition_title"
+                            android:textColor="@color/text_primary"
+                            android:textSize="@dimen/mode_title_size"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:fontFamily="sans-serif"
+                            android:text="@string/mode_recognition_desc"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="@dimen/mode_desc_size" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="›"
+                        android:textColor="@color/mode_recognition_accent"
+                        android:textSize="32sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Missing Numbers -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/missingNumberCard"
+                style="@style/Widget.MathFun.ModeCard"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/mode_card_height"
+                app:cardBackgroundColor="@color/mode_missing_bg"
+                app:strokeColor="@color/mode_missing_border">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="18dp"
+                    android:paddingEnd="18dp">
+
+                    <FrameLayout
+                        android:layout_width="@dimen/mode_icon_size"
+                        android:layout_height="@dimen/mode_icon_size"
+                        android:background="@drawable/bg_icon_badge_missing">
+
+                        <ImageView
+                            android:layout_width="30dp"
+                            android:layout_height="30dp"
+                            android:layout_gravity="center"
+                            android:contentDescription="@string/mode_missing_title"
+                            android:src="@drawable/ic_missing"
+                            app:tint="@color/white" />
+                    </FrameLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="16dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="@string/mode_missing_title"
+                            android:textColor="@color/text_primary"
+                            android:textSize="@dimen/mode_title_size"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:fontFamily="sans-serif"
+                            android:text="@string/mode_missing_desc"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="@dimen/mode_desc_size" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="›"
+                        android:textColor="@color/mode_missing_accent"
+                        android:textSize="32sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
+</ScrollView>

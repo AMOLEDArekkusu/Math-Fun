@@ -1,22 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:id="@android:id/background">
-        <shape>
-            <corners android:radius="2dp" />
-            <solid android:color="#22000000" />
+        <shape android:shape="rectangle">
+            <corners android:radius="999dp" />
+            <solid android:color="@color/timer_track" />
         </shape>
     </item>
 
     <item android:id="@android:id/progress">
-        <scale android:scaleWidth="100%">
-            <shape>
-                <corners android:radius="2dp" />
+        <clip>
+            <shape android:shape="rectangle">
+                <corners android:radius="999dp" />
                 <gradient
                     android:angle="0"
-                    android:endColor="#FF4D4D"
-                    android:startColor="#4CAF50"
+                    android:centerColor="@color/timer_center"
+                    android:endColor="@color/timer_start"
+                    android:startColor="@color/timer_end"
                     android:type="linear" />
             </shape>
-        </scale>
+        </clip>
     </item>
-</layer-list> 
+</layer-list>
